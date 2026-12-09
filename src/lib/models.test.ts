@@ -2,17 +2,21 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { MODELS, modelName, requestableAspectRatio, SIZES } from './models.ts';
 
-test('offers Auto and unique concrete sizes supported by the model catalogue', () => {
-	const supported = new Set(
-		MODELS.flatMap((model) => model.aspectRatios).filter((ratio) => ratio !== 'auto')
-	);
+test('offers Auto and unique concrete aspect ratios', () => {
 	const selectable = SIZES.map((size) => size.id);
 
 	assert.equal(new Set(selectable).size, selectable.length);
 	assert.ok(selectable.includes('auto'));
 	for (const size of selectable.filter((size) => size !== 'auto')) {
-		assert.ok(supported.has(size));
+		assert.match(size, /^[1-9]\d*:[1-9]\d*$/);
 	}
+});
+
+test('resolves display names from the current catalogue and falls back to unknown IDs', () => {
+	for (const model of MODELS) {
+		assert.equal(modelName(model.id), model.name);
+	}
+	assert.equal(modelName('unknown/model'), 'unknown/model');
 });
 
 test('leaves Auto unset for every model, including those without an auto parameter', () => {
@@ -22,41 +26,44 @@ test('leaves Auto unset for every model, including those without an auto paramet
 	assert.equal(requestableAspectRatio('unknown/model', 'auto'), null);
 });
 
-for (const variant of ['Sunburst', 'Flare']) {
-	const id = `openai/gpt-image-2.6-${variant.toLowerCase()}`;
-	const aspectRatios = ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16', '21:9', 'auto'];
-
-	test(`offers GPT Image 2.6 ${variant} with the OpenRouter image descriptor`, () => {
-		assert.deepEqual(
-			MODELS.filter((model) => model.id === id),
-			[
-				{
-					id,
-					name: `GPT Image 2.6 ${variant}`,
-					note: 'OpenAI',
-					aspectRatios,
-					pricing: '$$$'
-				}
-			]
-		);
-		assert.equal(modelName(id), `GPT Image 2.6 ${variant}`);
-	});
-
-	test(`resolves exact and closest aspect ratios for GPT Image 2.6 ${variant}`, () => {
-		for (const ratio of aspectRatios.filter((ratio) => ratio !== 'auto')) {
-			assert.equal(requestableAspectRatio(id, ratio), ratio);
+test('preserves concrete aspect ratios supported by each model', () => {
+	for (const model of MODELS) {
+		for (const ratio of model.aspectRatios.filter((ratio) => ratio !== 'auto')) {
+			assert.equal(requestableAspectRatio(model.id, ratio), ratio, `${model.id}: ${ratio}`);
 		}
-		assert.equal(requestableAspectRatio(id, '4:5'), '3:4');
-		assert.equal(requestableAspectRatio(id, '5:4'), '4:3');
-		assert.equal(requestableAspectRatio(id, '8:1'), '21:9');
-		assert.equal(requestableAspectRatio(id, '1:8'), '9:16');
-		for (const { id: size } of SIZES.filter((size) => size.id !== 'auto')) {
-			assert.ok(aspectRatios.includes(requestableAspectRatio(id, size)!));
-		}
-	});
-}
+	}
+});
 
-test('omits aspect ratios for parameterless and unknown models', () => {
-	assert.equal(requestableAspectRatio('meta/muse-image', '16:9'), null);
+test('maps unsupported sizes to a numerically closest concrete aspect ratio', () => {
+	const value = (ratio: string) => {
+		const [width, height] = ratio.split(':').map(Number);
+		return width / height;
+	};
+
+	for (const model of MODELS) {
+		const ratios = model.aspectRatios.filter((ratio) => ratio !== 'auto');
+		if (ratios.length === 0) continue;
+
+		for (const { id: size } of SIZES) {
+			if (size === 'auto' || ratios.includes(size)) continue;
+
+			const result = requestableAspectRatio(model.id, size);
+			const context = `${model.id}: ${size}`;
+			assert.ok(result !== null && ratios.includes(result), context);
+			const distance = Math.abs(value(result) - value(size));
+			for (const ratio of ratios) {
+				assert.ok(distance <= Math.abs(value(ratio) - value(size)), context);
+			}
+		}
+	}
+});
+
+test('omits aspect ratios for models without concrete ratios and unknown models', () => {
+	for (const model of MODELS) {
+		if (model.aspectRatios.some((ratio) => ratio !== 'auto')) continue;
+		for (const { id: size } of SIZES) {
+			assert.equal(requestableAspectRatio(model.id, size), null, `${model.id}: ${size}`);
+		}
+	}
 	assert.equal(requestableAspectRatio('unknown/model', '16:9'), null);
 });

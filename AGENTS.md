@@ -36,6 +36,8 @@ Single-page SvelteKit app. No backend — all API calls go directly from the bro
 
 ## Adding a model to `src/lib/models.ts`
 
+The README is usage documentation, not a changelog. Do not list individual models or announce model additions there; the available model catalogue changes regularly.
+
 Generation goes through `POST /api/v1/images`. Verify the model there before adding it:
 
 ```sh
