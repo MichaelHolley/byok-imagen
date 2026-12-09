@@ -2,6 +2,8 @@
 
 Bring Your Own Key image generation. Paste an [OpenRouter](https://openrouter.ai) API key, pick a model and an optional aspect ratio, generate images — all from the browser. No server, no data collection. History persists in localStorage.
 
+The model picker includes Google's **Nano Banana 3** (`google/gemini-nano-banana-3`) for image generation and reference-image editing, alongside the existing Nano Banana models.
+
 ## Requirements
 
 - [OpenRouter](https://openrouter.ai) API key with credits

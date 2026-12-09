@@ -22,6 +22,47 @@ test('leaves Auto unset for every model, including those without an auto paramet
 	assert.equal(requestableAspectRatio('unknown/model', 'auto'), null);
 });
 
+const nanoBanana3Id = 'google/gemini-nano-banana-3';
+const nanoBanana3AspectRatios = [
+	'1:1',
+	'1:4',
+	'1:8',
+	'2:3',
+	'3:2',
+	'3:4',
+	'4:1',
+	'4:3',
+	'4:5',
+	'5:4',
+	'8:1',
+	'9:16',
+	'16:9',
+	'21:9'
+];
+
+test('offers Nano Banana 3 with the OpenRouter image descriptor', () => {
+	assert.deepEqual(
+		MODELS.filter((model) => model.id === nanoBanana3Id),
+		[
+			{
+				id: nanoBanana3Id,
+				name: 'Nano Banana 3',
+				note: 'Google',
+				aspectRatios: nanoBanana3AspectRatios,
+				pricing: '$'
+			}
+		]
+	);
+	assert.equal(modelName(nanoBanana3Id), 'Nano Banana 3');
+});
+
+test('preserves every supported aspect ratio and leaves Auto unset for Nano Banana 3', () => {
+	for (const ratio of nanoBanana3AspectRatios) {
+		assert.equal(requestableAspectRatio(nanoBanana3Id, ratio), ratio);
+	}
+	assert.equal(requestableAspectRatio(nanoBanana3Id, 'auto'), null);
+});
+
 for (const variant of ['Sunburst', 'Flare']) {
 	const id = `openai/gpt-image-2.6-${variant.toLowerCase()}`;
 	const aspectRatios = ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16', '21:9', 'auto'];
