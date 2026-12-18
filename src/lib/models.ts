@@ -35,57 +35,6 @@ export const MODELS: Model[] = [
 		pricing: '$'
 	},
 	{
-		id: 'google/gemini-nano-banana-2.1',
-		name: 'Nano Banana 2.1',
-		note: 'Google',
-		aspectRatios: [
-			'1:1',
-			'1:4',
-			'1:8',
-			'2:3',
-			'3:2',
-			'3:4',
-			'4:1',
-			'4:3',
-			'4:5',
-			'5:4',
-			'8:1',
-			'9:16',
-			'16:9',
-			'21:9'
-		],
-		pricing: '$'
-	},
-	{
-		id: 'google/gemini-3.1-flash-image-preview',
-		name: 'Nano Banana 2',
-		note: 'Google',
-		aspectRatios: [
-			'1:1',
-			'1:4',
-			'1:8',
-			'2:3',
-			'3:2',
-			'3:4',
-			'4:1',
-			'4:3',
-			'4:5',
-			'5:4',
-			'8:1',
-			'9:16',
-			'16:9',
-			'21:9'
-		],
-		pricing: '$$'
-	},
-	{
-		id: 'google/gemini-3-pro-image-preview',
-		name: 'Nano Banana Pro',
-		note: 'Google',
-		aspectRatios: ['1:1', '2:3', '3:2', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'],
-		pricing: '$$$'
-	},
-	{
 		id: 'openai/gpt-image-2.6-sunburst',
 		name: 'GPT Image 2.6 Sunburst',
 		note: 'OpenAI',
@@ -97,20 +46,6 @@ export const MODELS: Model[] = [
 		name: 'GPT Image 2.6 Flare',
 		note: 'OpenAI',
 		aspectRatios: ['1:1', '3:2', '2:3', '4:3', '3:4', '16:9', '9:16', '21:9', 'auto'],
-		pricing: '$$$'
-	},
-	{
-		id: 'openai/gpt-image-2.5-sunburst',
-		name: 'GPT Image 2.5 Sunburst',
-		note: 'OpenAI',
-		aspectRatios: ['1:1', '2:3', '3:2', '3:4', '4:3', '9:16', '16:9', '21:9', 'auto'],
-		pricing: '$$$'
-	},
-	{
-		id: 'openai/gpt-image-2.5-flare',
-		name: 'GPT Image 2.5 Flare',
-		note: 'OpenAI',
-		aspectRatios: ['1:1', '2:3', '3:2', '3:4', '4:3', '9:16', '16:9', '21:9', 'auto'],
 		pricing: '$$$'
 	},
 	{
@@ -183,6 +118,16 @@ export const MODELS: Model[] = [
 		pricing: '$'
 	}
 ];
+
+export const DEFAULT_MODELS = ['openai/gpt-image-2.6-flare', 'meta/muse-image'];
+
+/** Keep saved selections in the current catalogue, falling back when none remain. */
+export function restoreModelSelection(stored: unknown): string[] {
+	const selected = Array.isArray(stored)
+		? stored.filter((id): id is string => MODELS.some((model) => model.id === id))
+		: [];
+	return selected.length > 0 ? selected : [...DEFAULT_MODELS];
+}
 
 export const SIZES: Size[] = [
 	{ id: 'auto', note: 'Auto' },

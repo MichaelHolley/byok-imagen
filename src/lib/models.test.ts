@@ -1,6 +1,66 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MODELS, modelName, requestableAspectRatio, SIZES } from './models.ts';
+import {
+	DEFAULT_MODELS,
+	MODELS,
+	modelName,
+	requestableAspectRatio,
+	restoreModelSelection,
+	SIZES
+} from './models.ts';
+
+const REMOVED_MODELS = [
+	'google/gemini-nano-banana-2.1',
+	'google/gemini-3.1-flash-image-preview',
+	'google/gemini-3-pro-image-preview',
+	'openai/gpt-image-2.5-sunburst',
+	'openai/gpt-image-2.5-flare'
+];
+
+test('removes retired models while retaining their current replacements', () => {
+	const ids = MODELS.map((model) => model.id);
+	for (const id of REMOVED_MODELS) assert.ok(!ids.includes(id), id);
+	for (const id of [
+		'google/gemini-nano-banana-3',
+		'openai/gpt-image-2.6-sunburst',
+		'openai/gpt-image-2.6-flare'
+	]) {
+		assert.ok(ids.includes(id), id);
+	}
+});
+
+test('default selections are available in the current catalogue', () => {
+	assert.ok(DEFAULT_MODELS.length > 0);
+	for (const id of DEFAULT_MODELS) {
+		assert.ok(
+			MODELS.some((model) => model.id === id),
+			id
+		);
+	}
+});
+
+test('restores only available saved models, preserving their order', () => {
+	const available = ['meta/muse-image', 'google/gemini-nano-banana-3'];
+	assert.deepEqual(restoreModelSelection(available), available);
+	assert.deepEqual(
+		restoreModelSelection([
+			...REMOVED_MODELS,
+			available[0],
+			'unknown/model',
+			null,
+			42,
+			{ id: available[1] },
+			available[1]
+		]),
+		available
+	);
+});
+
+test('uses current defaults when no saved models remain available', () => {
+	for (const stored of [REMOVED_MODELS, ['unknown/model'], [], null, {}, 'not an array']) {
+		assert.deepEqual(restoreModelSelection(stored), DEFAULT_MODELS);
+	}
+});
 
 test('offers Auto and unique concrete aspect ratios', () => {
 	const selectable = SIZES.map((size) => size.id);
