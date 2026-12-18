@@ -15,6 +15,10 @@ pnpm dev
 
 Enter your OpenRouter API key in the UI on first load. The key is held in session memory only and never sent anywhere except directly to OpenRouter.
 
+## Model selection
+
+Selected models are saved in your browser. Saved selections are deduplicated, and models removed from the catalogue are dropped. If none of your saved models remain available, the current defaults are selected.
+
 ## Aspect ratio
 
 **Auto** is selected by default and leaves the aspect ratio unset, including when editing reference images. Auto omits `aspect_ratio` from the OpenRouter request and lets each model decide the output shape; preserving a reference image's original ratio is model-dependent, not guaranteed.

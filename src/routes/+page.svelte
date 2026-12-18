@@ -10,18 +10,18 @@
 	import SizeSelect from '$lib/components/SizeSelect.svelte';
 	import { generations } from '$lib/generations.svelte.js';
 	import { history } from '$lib/history.svelte.js';
+	import { DEFAULT_MODELS, restoreModelSelection } from '$lib/models.js';
 	import LoaderIcon from '@lucide/svelte/icons/loader';
 	import { onMount } from 'svelte';
 
 	const MODELS_STORAGE_KEY = 'byok-imagen-selected-models';
-	const DEFAULT_MODELS = ['openai/gpt-image-2.5-flare', 'meta/muse-image'];
 
 	$effect(() => {
 		history.init();
 	});
 
 	let apiKey = $state('');
-	let models = $state<string[]>(DEFAULT_MODELS);
+	let models = $state<string[]>([...DEFAULT_MODELS]);
 	let size = $state('auto');
 	let prompt = $state('');
 	let referenceImages = $state<string[]>([]);
@@ -30,8 +30,7 @@
 		const stored = localStorage.getItem(MODELS_STORAGE_KEY);
 		if (!stored) return;
 		try {
-			const parsed = JSON.parse(stored);
-			if (Array.isArray(parsed) && parsed.length > 0) models = parsed;
+			models = restoreModelSelection(JSON.parse(stored));
 		} catch {
 			// ignore malformed stored value
 		}
