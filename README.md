@@ -17,7 +17,7 @@ Enter your OpenRouter API key in the UI on first load. The key is held in sessio
 
 ## Model selection
 
-Selected models are saved in your browser. When models are removed from the catalogue, they are also dropped from saved selections. If none of your saved models remain available, the current defaults are selected.
+Selected models are saved in your browser. Saved selections are deduplicated, and models removed from the catalogue are dropped. If none of your saved models remain available, the current defaults are selected.
 
 ## Aspect ratio
 

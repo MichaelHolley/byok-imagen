@@ -121,12 +121,12 @@ export const MODELS: Model[] = [
 
 export const DEFAULT_MODELS = ['openai/gpt-image-2.6-flare', 'meta/muse-image'];
 
-/** Keep saved selections in the current catalogue, falling back when none remain. */
+/** Keep unique saved selections in the current catalogue, falling back when none remain. */
 export function restoreModelSelection(stored: unknown): string[] {
 	const selected = Array.isArray(stored)
 		? stored.filter((id): id is string => MODELS.some((model) => model.id === id))
 		: [];
-	return selected.length > 0 ? selected : [...DEFAULT_MODELS];
+	return selected.length > 0 ? [...new Set(selected)] : [...DEFAULT_MODELS];
 }
 
 export const SIZES: Size[] = [

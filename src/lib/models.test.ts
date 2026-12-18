@@ -56,6 +56,21 @@ test('restores only available saved models, preserving their order', () => {
 	);
 });
 
+test('deduplicates saved models while preserving first occurrence order', () => {
+	const available = ['meta/muse-image', 'google/gemini-nano-banana-3'];
+	assert.deepEqual(
+		restoreModelSelection([
+			available[0],
+			available[0],
+			...REMOVED_MODELS,
+			available[1],
+			available[0],
+			available[1]
+		]),
+		available
+	);
+});
+
 test('uses current defaults when no saved models remain available', () => {
 	for (const stored of [REMOVED_MODELS, ['unknown/model'], [], null, {}, 'not an array']) {
 		assert.deepEqual(restoreModelSelection(stored), DEFAULT_MODELS);
