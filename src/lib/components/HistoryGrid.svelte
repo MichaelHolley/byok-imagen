@@ -4,15 +4,27 @@
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { downloadImage } from '$lib/download.js';
 	import { history, type GenerationResult } from '$lib/history.svelte.js';
+	import { createPromptCopy, type CopyStatus } from '$lib/prompt-copy.js';
+	import CopyIcon from '@lucide/svelte/icons/copy';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
 
 	let preview = $state<GenerationResult | null>(null);
 	let previewOpen = $state(false);
+	let copyStatus = $state<CopyStatus>('idle');
+	const promptCopy = createPromptCopy(
+		(text) => navigator.clipboard.writeText(text),
+		(status) => (copyStatus = status)
+	);
 
 	function openPreview(item: GenerationResult) {
+		promptCopy.reset();
 		preview = item;
 		previewOpen = true;
+	}
+
+	function copyPrompt() {
+		if (preview) return promptCopy.copy(preview.prompt);
 	}
 </script>
 
@@ -88,7 +100,29 @@
 		>
 			<Dialog.Header class="border-b border-border p-4 pr-12">
 				<Dialog.Title>{preview.modelName}</Dialog.Title>
-				<Dialog.Description class="line-clamp-2">{preview.prompt}</Dialog.Description>
+				<div class="flex items-start gap-2">
+					<Dialog.Description class="line-clamp-2 min-w-0 flex-1 break-words">
+						{preview.prompt}
+					</Dialog.Description>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						class="text-muted-foreground"
+						onclick={copyPrompt}
+						disabled={copyStatus === 'copying'}
+						aria-label="Copy prompt"
+						title="Copy prompt"
+					>
+						<CopyIcon />
+					</Button>
+				</div>
+				<p role="status" class="text-xs text-muted-foreground">
+					{#if copyStatus === 'copied'}
+						Prompt copied.
+					{:else if copyStatus === 'error'}
+						Could not copy prompt. Check clipboard permissions and try again.
+					{/if}
+				</p>
 			</Dialog.Header>
 
 			<div class="grid min-h-0 md:grid-cols-[minmax(0,1fr)_18rem]">
