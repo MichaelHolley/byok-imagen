@@ -5,17 +5,26 @@
 	import { downloadImage } from '$lib/download.js';
 	import { history, type GenerationResult } from '$lib/history.svelte.js';
 	import { createPromptCopy, type CopyStatus } from '$lib/prompt-copy.js';
+	import CheckIcon from '@lucide/svelte/icons/check';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
+	import { onDestroy } from 'svelte';
 
 	let preview = $state<GenerationResult | null>(null);
 	let previewOpen = $state(false);
 	let copyStatus = $state<CopyStatus>('idle');
+	let copied = $state(false);
 	const promptCopy = createPromptCopy(
 		(text) => navigator.clipboard.writeText(text),
-		(status) => (copyStatus = status)
+		(status) => {
+			copyStatus = status;
+			// Keep the check visible while a repeat copy is pending.
+			if (status !== 'copying') copied = status === 'copied';
+		}
 	);
+
+	onDestroy(() => promptCopy.reset());
 
 	function openPreview(item: GenerationResult) {
 		promptCopy.reset();
@@ -93,7 +102,12 @@
 	</div>
 {/if}
 
-<Dialog.Root bind:open={previewOpen}>
+<Dialog.Root
+	bind:open={previewOpen}
+	onOpenChange={(open) => {
+		if (!open) promptCopy.reset();
+	}}
+>
 	{#if preview}
 		<Dialog.Content
 			class="max-h-[92vh] max-w-[calc(100%-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-5xl md:overflow-hidden"
@@ -113,10 +127,25 @@
 						aria-label="Copy prompt"
 						title="Copy prompt"
 					>
-						<CopyIcon />
+						<span class="relative size-4" aria-hidden="true">
+							<CopyIcon
+								class="absolute inset-0 transition-opacity duration-200 motion-reduce:transition-none {copied
+									? 'opacity-0'
+									: 'opacity-100'}"
+							/>
+							<CheckIcon
+								class="absolute inset-0 transition-opacity duration-200 motion-reduce:transition-none {copied
+									? 'opacity-100'
+									: 'opacity-0'}"
+							/>
+						</span>
 					</Button>
 				</div>
-				<p role="status" class="text-xs text-muted-foreground">
+				<p
+					role="status"
+					class="text-xs text-muted-foreground"
+					class:sr-only={copyStatus !== 'error'}
+				>
 					{#if copyStatus === 'copied'}
 						Prompt copied.
 					{:else if copyStatus === 'error'}
