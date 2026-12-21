@@ -4,35 +4,27 @@
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { downloadImage } from '$lib/download.js';
 	import { history, type GenerationResult } from '$lib/history.svelte.js';
+	import { createPromptCopy, type CopyStatus } from '$lib/prompt-copy.js';
 	import CopyIcon from '@lucide/svelte/icons/copy';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
 
 	let preview = $state<GenerationResult | null>(null);
 	let previewOpen = $state(false);
-	let copyStatus = $state<'idle' | 'copying' | 'copied' | 'error'>('idle');
-	let copyRequest = 0;
+	let copyStatus = $state<CopyStatus>('idle');
+	const promptCopy = createPromptCopy(
+		(text) => navigator.clipboard.writeText(text),
+		(status) => (copyStatus = status)
+	);
 
 	function openPreview(item: GenerationResult) {
-		copyRequest++;
-		copyStatus = 'idle';
+		promptCopy.reset();
 		preview = item;
 		previewOpen = true;
 	}
 
-	async function copyPrompt() {
-		if (!preview || copyStatus === 'copying') return;
-		const request = ++copyRequest;
-		copyStatus = 'copying';
-		let status: 'copied' | 'error';
-		try {
-			await navigator.clipboard.writeText(preview.prompt);
-			status = 'copied';
-		} catch {
-			status = 'error';
-		}
-		// A previous copy must not update feedback for a newly opened preview.
-		if (request === copyRequest) copyStatus = status;
+	function copyPrompt() {
+		if (preview) return promptCopy.copy(preview.prompt);
 	}
 </script>
 
