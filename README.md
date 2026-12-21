@@ -27,7 +27,7 @@ Fixed ratios are still available. If a model does not support the selected ratio
 
 ## History
 
-Open an image in history to view its details. Use the copy icon beside the prompt to copy the full prompt to your clipboard, even when the preview text is truncated. A checkmark confirms the copy, then fades back to the copy icon after two seconds without changing the dialog height. Clipboard access requires HTTPS or localhost and your browser's permission.
+Open an image in history to view its details. Use the copy icon beside the prompt to copy the full prompt to your clipboard, even when the preview text is truncated. Clipboard access requires HTTPS or localhost and your browser's permission.
 
 ## Stack
 
