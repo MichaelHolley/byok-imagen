@@ -34,6 +34,10 @@ Single-page SvelteKit app. No backend — all API calls go directly from the bro
 
 **Deployment:** Vercel (`@sveltejs/adapter-vercel`).
 
+## Documentation
+
+README.md is not a changelog. Keep feature documentation short and descriptive, summarizing the complete feature rather than individual UI tweaks or incremental changes.
+
 ## Adding a model to `src/lib/models.ts`
 
 The README is usage documentation, not a changelog. Do not list individual models or announce model additions there; the available model catalogue changes regularly.

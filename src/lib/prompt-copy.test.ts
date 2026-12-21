@@ -12,7 +12,8 @@ function deferred() {
 	return { promise, resolve, reject };
 }
 
-test('copies the full prompt unchanged and reports success only after the write completes', async () => {
+test('copies the full prompt unchanged and reports success only after the write completes', async (t) => {
+	t.mock.timers.enable({ apis: ['setTimeout'] });
 	const prompt = `  A landscape 🌄\n${'with intricate details '.repeat(100)}\n`;
 	const writes: string[] = [];
 	const statuses: CopyStatus[] = [];
@@ -36,7 +37,8 @@ test('copies the full prompt unchanged and reports success only after the write 
 });
 
 for (const failure of ['rejected write', 'unavailable clipboard']) {
-	test(`reports ${failure} as an error and allows retrying`, async () => {
+	test(`reports ${failure} as an error and allows retrying`, async (t) => {
+		t.mock.timers.enable({ apis: ['setTimeout'] });
 		const statuses: CopyStatus[] = [];
 		let attempts = 0;
 		const copier = createPromptCopy(
@@ -50,13 +52,16 @@ for (const failure of ['rejected write', 'unavailable clipboard']) {
 
 		await copier.copy('prompt');
 		assert.deepEqual(statuses, ['copying', 'error']);
+		t.mock.timers.tick(2000);
+		assert.deepEqual(statuses, ['copying', 'error']);
 		await copier.copy('prompt');
 		assert.deepEqual(statuses, ['copying', 'error', 'copying', 'copied']);
 		assert.equal(attempts, 2);
 	});
 }
 
-test('ignores duplicate copy requests while a write is pending', async () => {
+test('ignores duplicate copy requests while a write is pending', async (t) => {
+	t.mock.timers.enable({ apis: ['setTimeout'] });
 	const writes: string[] = [];
 	const statuses: CopyStatus[] = [];
 	const write = deferred();
@@ -79,7 +84,8 @@ test('ignores duplicate copy requests while a write is pending', async () => {
 
 for (const outcome of ['success', 'error']) {
 	for (const startNewCopy of [false, true]) {
-		test(`ignores stale ${outcome} after reset${startNewCopy ? ' during a newer copy' : ''}`, async () => {
+		test(`ignores stale ${outcome} after reset${startNewCopy ? ' during a newer copy' : ''}`, async (t) => {
+			t.mock.timers.enable({ apis: ['setTimeout'] });
 			const statuses: CopyStatus[] = [];
 			const writes: string[] = [];
 			const oldWrite = deferred();
@@ -112,3 +118,56 @@ for (const outcome of ['success', 'error']) {
 		});
 	}
 }
+
+test('clears successful copy feedback after two seconds', async (t) => {
+	t.mock.timers.enable({ apis: ['setTimeout'] });
+	const statuses: CopyStatus[] = [];
+	const copier = createPromptCopy(
+		() => Promise.resolve(),
+		(status) => statuses.push(status)
+	);
+
+	await copier.copy('prompt');
+	t.mock.timers.tick(1999);
+	assert.deepEqual(statuses, ['copying', 'copied']);
+	t.mock.timers.tick(1);
+	assert.deepEqual(statuses, ['copying', 'copied', 'idle']);
+});
+
+test('restarts the feedback delay after a repeat copy finishes', async (t) => {
+	t.mock.timers.enable({ apis: ['setTimeout'] });
+	const statuses: CopyStatus[] = [];
+	const repeatWrite = deferred();
+	const copier = createPromptCopy(
+		(text) => (text === 'repeat' ? repeatWrite.promise : Promise.resolve()),
+		(status) => statuses.push(status)
+	);
+
+	await copier.copy('first');
+	t.mock.timers.tick(1500);
+	const pending = copier.copy('repeat');
+	t.mock.timers.tick(2000);
+	assert.deepEqual(statuses, ['copying', 'copied', 'copying']);
+
+	repeatWrite.resolve();
+	await pending;
+	t.mock.timers.tick(1999);
+	assert.deepEqual(statuses, ['copying', 'copied', 'copying', 'copied']);
+	t.mock.timers.tick(1);
+	assert.deepEqual(statuses, ['copying', 'copied', 'copying', 'copied', 'idle']);
+});
+
+test('reset cancels the feedback timer so it cannot affect another preview', async (t) => {
+	t.mock.timers.enable({ apis: ['setTimeout'] });
+	const statuses: CopyStatus[] = [];
+	const copier = createPromptCopy(
+		() => Promise.resolve(),
+		(status) => statuses.push(status)
+	);
+
+	await copier.copy('old prompt');
+	t.mock.timers.tick(1000);
+	copier.reset();
+	t.mock.timers.tick(2000);
+	assert.deepEqual(statuses, ['copying', 'copied', 'idle']);
+});

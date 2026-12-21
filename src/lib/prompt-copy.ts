@@ -6,6 +6,12 @@ export function createPromptCopy(
 ) {
 	let status: CopyStatus = 'idle';
 	let copyRequest = 0;
+	let resetTimer: ReturnType<typeof setTimeout> | undefined;
+
+	function clearResetTimer() {
+		clearTimeout(resetTimer);
+		resetTimer = undefined;
+	}
 
 	function setStatus(next: CopyStatus) {
 		status = next;
@@ -15,10 +21,12 @@ export function createPromptCopy(
 	return {
 		reset() {
 			copyRequest++;
+			clearResetTimer();
 			setStatus('idle');
 		},
 		async copy(prompt: string) {
 			if (status === 'copying') return;
+			clearResetTimer();
 			const request = ++copyRequest;
 			setStatus('copying');
 			let result: 'copied' | 'error';
@@ -29,7 +37,14 @@ export function createPromptCopy(
 				result = 'error';
 			}
 			// A previous copy must not update feedback for a newly opened preview.
-			if (request === copyRequest) setStatus(result);
+			if (request !== copyRequest) return;
+			setStatus(result);
+			if (result === 'copied') {
+				resetTimer = setTimeout(() => {
+					resetTimer = undefined;
+					setStatus('idle');
+				}, 2000);
+			}
 		}
 	};
 }
