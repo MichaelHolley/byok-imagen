@@ -25,6 +25,10 @@ Selected models are saved in your browser. Saved selections are deduplicated, an
 
 Fixed ratios are still available. If a model does not support the selected ratio, the closest supported ratio is used. Models without aspect-ratio support always use their own default.
 
+## History
+
+Open an image in history to view its details. Use the copy icon beside the prompt to copy the full prompt to your clipboard, even when the preview text is truncated. Clipboard access requires HTTPS or localhost and your browser's permission.
+
 ## Stack
 
 - SvelteKit 2 + Svelte 5 (runes)

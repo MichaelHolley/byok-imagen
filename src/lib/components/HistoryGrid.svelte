@@ -4,15 +4,35 @@
 	import * as Dialog from '$lib/components/ui/dialog/index.js';
 	import { downloadImage } from '$lib/download.js';
 	import { history, type GenerationResult } from '$lib/history.svelte.js';
+	import CopyIcon from '@lucide/svelte/icons/copy';
 	import DownloadIcon from '@lucide/svelte/icons/download';
 	import TrashIcon from '@lucide/svelte/icons/trash-2';
 
 	let preview = $state<GenerationResult | null>(null);
 	let previewOpen = $state(false);
+	let copyStatus = $state<'idle' | 'copying' | 'copied' | 'error'>('idle');
+	let copyRequest = 0;
 
 	function openPreview(item: GenerationResult) {
+		copyRequest++;
+		copyStatus = 'idle';
 		preview = item;
 		previewOpen = true;
+	}
+
+	async function copyPrompt() {
+		if (!preview || copyStatus === 'copying') return;
+		const request = ++copyRequest;
+		copyStatus = 'copying';
+		let status: 'copied' | 'error';
+		try {
+			await navigator.clipboard.writeText(preview.prompt);
+			status = 'copied';
+		} catch {
+			status = 'error';
+		}
+		// A previous copy must not update feedback for a newly opened preview.
+		if (request === copyRequest) copyStatus = status;
 	}
 </script>
 
@@ -88,7 +108,29 @@
 		>
 			<Dialog.Header class="border-b border-border p-4 pr-12">
 				<Dialog.Title>{preview.modelName}</Dialog.Title>
-				<Dialog.Description class="line-clamp-2">{preview.prompt}</Dialog.Description>
+				<div class="flex items-start gap-2">
+					<Dialog.Description class="line-clamp-2 min-w-0 flex-1 break-words">
+						{preview.prompt}
+					</Dialog.Description>
+					<Button
+						variant="ghost"
+						size="icon-sm"
+						class="text-muted-foreground"
+						onclick={copyPrompt}
+						disabled={copyStatus === 'copying'}
+						aria-label="Copy prompt"
+						title="Copy prompt"
+					>
+						<CopyIcon />
+					</Button>
+				</div>
+				<p role="status" class="text-xs text-muted-foreground">
+					{#if copyStatus === 'copied'}
+						Prompt copied.
+					{:else if copyStatus === 'error'}
+						Could not copy prompt. Check clipboard permissions and try again.
+					{/if}
+				</p>
 			</Dialog.Header>
 
 			<div class="grid min-h-0 md:grid-cols-[minmax(0,1fr)_18rem]">
